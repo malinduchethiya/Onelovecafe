@@ -40,6 +40,9 @@ export function resolveMenuCategorySection(
     return category.section;
   }
   const haystack = `${category.id || ''} ${category.slug || ''} ${category.name || ''}`.toLowerCase();
+  if (haystack.includes('smoothie bowl') || haystack.includes('smoothie-bowl') || haystack.includes('smoothie_bowl')) {
+    return 'food';
+  }
   return DRINK_CATEGORY_KEYWORDS.some((kw) => haystack.includes(kw)) ? 'drinks' : 'food';
 }
 

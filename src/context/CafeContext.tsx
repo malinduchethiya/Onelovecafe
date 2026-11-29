@@ -61,6 +61,8 @@ import {
   DEFAULT_ZONES,
   DEFAULT_TABLES,
   DEFAULT_OPENING_HOURS,
+  DEFAULT_MENU_CATEGORIES,
+  DEFAULT_MENU_ITEMS,
   DEFAULT_SITE_CONTENT,
   DEFAULT_SITE_IMAGES,
 } from '../data/seedData';
@@ -846,6 +848,119 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [reconcileSharedSiteState]);
 
+  // Non-destructively pushes any missing food categories or menu items from DEFAULT_MENU_CATEGORIES / DEFAULT_MENU_ITEMS into Firestore
+  const syncMissingMenuItemsToFirestore = useCallback(async () => {
+    try {
+      const [catsSnap, itemsSnap] = await Promise.all([
+        getDocs(collection(db, 'menuCategories')),
+        getDocs(collection(db, 'menuItems')),
+      ]);
+
+      const existingCatsById = new Map<string, MenuCategory>();
+      const existingCatsByName = new Map<string, MenuCategory>();
+      catsSnap.docs.forEach((d) => {
+        const raw = { ...(d.data() as MenuCategory), id: d.id };
+        existingCatsById.set(d.id, raw);
+        if (raw.name) {
+          existingCatsByName.set(raw.name.trim().toLowerCase(), raw);
+        }
+      });
+
+      const resolvedCatByDefaultId = new Map<string, { id: string; name: string }>();
+
+      for (const defCat of DEFAULT_MENU_CATEGORIES) {
+        const normName = defCat.name.trim().toLowerCase();
+        const found = existingCatsById.get(defCat.id) || existingCatsByName.get(normName);
+        if (!found) {
+          await setDoc(doc(db, 'menuCategories', defCat.id), {
+            ...defCat,
+            updatedAt: serverTimestamp(),
+          });
+          resolvedCatByDefaultId.set(defCat.id, { id: defCat.id, name: defCat.name });
+        } else {
+          resolvedCatByDefaultId.set(defCat.id, { id: found.id, name: found.name });
+          if (found.sortOrder !== defCat.sortOrder && defCat.name === 'Pancakes') {
+            await setDoc(doc(db, 'menuCategories', found.id), {
+              ...found,
+              sortOrder: defCat.sortOrder,
+              updatedAt: serverTimestamp(),
+            });
+          }
+        }
+      }
+
+      const existingItemsById = new Map<string, MenuItem>();
+      const existingItemsByName = new Map<string, MenuItem[]>();
+      itemsSnap.docs.forEach((d) => {
+        const raw = { ...(d.data() as MenuItem), id: d.id };
+        existingItemsById.set(d.id, raw);
+        const normName = (raw.name || '').trim().toLowerCase();
+        if (normName) {
+          const list = existingItemsByName.get(normName) || [];
+          list.push(raw);
+          existingItemsByName.set(normName, list);
+        }
+      });
+
+      // Clean up accidental duplicate Creamy Chicken & Sweet Corn Soup placed under Breakfast & Brunch if it also exists in Soups
+      const dupSoupInBreakfast = existingItemsById.get('item_1795967963063');
+      const validSoupInSoups = existingItemsById.get('item_1795968075478');
+      if (
+        dupSoupInBreakfast &&
+        validSoupInSoups &&
+        dupSoupInBreakfast.categoryName === 'Breakfast & Brunch'
+      ) {
+        await deleteDoc(doc(db, 'menuItems', 'item_1795967963063')).catch(() => {});
+        existingItemsById.delete('item_1795967963063');
+      }
+
+      for (const defItem of DEFAULT_MENU_ITEMS) {
+        const targetCat = resolvedCatByDefaultId.get(defItem.categoryId) || {
+          id: defItem.categoryId,
+          name: defItem.categoryName,
+        };
+        const normName = defItem.name.trim().toLowerCase();
+        const byId = existingItemsById.get(defItem.id);
+        const byNameList = existingItemsByName.get(normName) || [];
+        const existingMatch =
+          byId ||
+          byNameList.find(
+            (m) =>
+              m.categoryId === targetCat.id ||
+              (m.categoryName || '').trim().toLowerCase() === targetCat.name.trim().toLowerCase()
+          ) ||
+          byNameList[0];
+
+        if (!existingMatch) {
+          await setDoc(doc(db, 'menuItems', defItem.id), {
+            ...defItem,
+            categoryId: targetCat.id,
+            categoryName: targetCat.name,
+            updatedAt: serverTimestamp(),
+          });
+        } else if (
+          normName === 'hug in a bowl' &&
+          existingMatch.categoryId !== targetCat.id
+        ) {
+          // Ensure Hug in a Bowl is placed in its own "Hug in a Bowl" chapter as shown in the menu PDF
+          await setDoc(doc(db, 'menuItems', existingMatch.id), {
+            ...defItem,
+            ...existingMatch,
+            id: existingMatch.id,
+            categoryId: targetCat.id,
+            categoryName: targetCat.name,
+            description: defItem.description,
+            dietaryTags: defItem.dietaryTags,
+            imageUrl: sanitizeCdnUrl(existingMatch.imageUrl),
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
+    } catch (err) {
+      console.warn('Menu sync check notice:', err);
+    }
+  }, []);
+
   // Non-destructive sync: ensures all structural docs & siteImages slots exist in Firestore while preserving all uploaded R2 images & adminEmails
   const seedDatabaseIfNeeded = useCallback(async () => {
     if (!auth.currentUser) return;
@@ -969,16 +1084,18 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await setDoc(doc(db, 'siteImages', si.id), payload);
       }
 
+      await syncMissingMenuItemsToFirestore();
+
       await logAdminAction(
         'SYNC_DATABASE',
         'system',
         'all',
-        'Synchronized shared Firestore collections across all administrator consoles'
+        'Synchronized shared Firestore collections and missing menu items across all administrator consoles'
       );
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'seedDatabase');
     }
-  }, []);
+  }, [syncMissingMenuItemsToFirestore]);
 
   // Auto-bootstrap and heal missing structural docs in Firestore when any Admin logs in
   useEffect(() => {
@@ -1053,6 +1170,8 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
 
+        await syncMissingMenuItemsToFirestore();
+
         // Ensure every DEFAULT_SITE_CONTENT slot exists and cross-heals any imageUrl from siteImages
         for (const sc of DEFAULT_SITE_CONTENT) {
           const existingSec = existingContentMap.get(sc.id) || existingContentMap.get(sc.sectionKey);
@@ -1118,7 +1237,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.warn('Initial Firestore collection check notice:', err);
       }
     })();
-  }, [authReady, isAdmin]);
+  }, [authReady, isAdmin, syncMissingMenuItemsToFirestore]);
 
   // 3. Admin-Only Real-Time Firestore Listeners
   useEffect(() => {
