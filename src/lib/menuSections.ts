@@ -25,6 +25,13 @@ const DRINK_CATEGORY_KEYWORDS = [
   'soda',
   'tonic',
   'shake',
+  'mojito',
+  'lassi',
+  'rum',
+  'tequila',
+  'arrack',
+  'vodka',
+  'gin',
 ];
 
 /**
