@@ -306,7 +306,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
           The Dining Menu
         </h1>
 
-        <p className="text-[#120E0B]/70 text-sm sm:text-base md:text-lg font-light leading-relaxed max-w-2xl mx-auto mb-8">
+        <p className="font-jakarta text-[#120E0B]/70 text-sm sm:text-base md:text-lg font-normal leading-relaxed max-w-2xl mx-auto mb-8">
           Heirloom Dry Zone plates, wood-fired coastal catch, single-estate Ceylon highland coffee,
           and house botanical infusions prepared fresh in Sigiriya.
         </p>
@@ -548,7 +548,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                   </div>
 
                   {category.subtitle && (
-                    <p className="text-sm text-[#120E0B]/65 font-light max-w-2xl pt-0.5">
+                    <p className="font-jakarta text-sm sm:text-[15px] text-[#120E0B]/70 font-normal leading-relaxed max-w-2xl pt-0.5">
                       {category.subtitle}
                     </p>
                   )}
@@ -607,7 +607,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                           </h3>
                           {item.description && (
                             <p
-                              className={`text-[13px] text-[#120E0B]/65 font-light leading-relaxed ${
+                              className={`font-jakarta text-[13px] text-[#120E0B]/65 font-normal leading-relaxed ${
                                 hasPhoto ? 'line-clamp-2' : 'line-clamp-3'
                               }`}
                             >
@@ -749,7 +749,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
               <span className="text-[10px] font-mono-tabular uppercase tracking-[0.2em] text-[#120E0B]/50 font-semibold block">
                 Preparation &amp; Notes
               </span>
-              <p className="text-sm text-[#120E0B]/80 font-light leading-relaxed">
+              <p className="font-jakarta text-sm text-[#120E0B]/80 font-normal leading-relaxed">
                 {selectedItem.description}
               </p>
             </div>

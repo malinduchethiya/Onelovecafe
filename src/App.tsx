@@ -1198,7 +1198,7 @@ const OneLoveRouter: React.FC = () => {
                                 {dish.name}
                               </h4>
                               <p
-                                className={`text-[13px] text-[#14110E]/65 font-light leading-relaxed ${
+                                className={`font-jakarta text-[13px] text-[#14110E]/65 font-normal leading-relaxed ${
                                   hasPhoto ? 'line-clamp-2' : 'line-clamp-3'
                                 }`}
                               >
@@ -1288,7 +1288,7 @@ const OneLoveRouter: React.FC = () => {
                                 {drink.name}
                               </h4>
                               <p
-                                className={`text-[13px] text-[#14110E]/65 font-light leading-relaxed ${
+                                className={`font-jakarta text-[13px] text-[#14110E]/65 font-normal leading-relaxed ${
                                   hasPhoto ? 'line-clamp-2' : 'line-clamp-3'
                                 }`}
                               >
@@ -1368,7 +1368,7 @@ const OneLoveRouter: React.FC = () => {
                         </div>
                       )}
 
-                    <p className="text-sm text-[#120E0B]/80 font-light leading-relaxed">
+                    <p className="font-jakarta text-sm text-[#120E0B]/80 font-normal leading-relaxed">
                       {homeMenuDetailItem.description}
                     </p>
 

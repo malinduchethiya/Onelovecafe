@@ -1,9 +1,15 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: 'Plus Jakarta Sans', 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-jakarta: 'Plus Jakarta Sans', 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
 @layer base {
   :root {
     --font-serif: 'Cormorant Garamond', Georgia, serif;
-    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-jakarta: 'Plus Jakarta Sans', 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
     --font-rubik: 'Rubik', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-work-sans: 'Work Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -38,6 +44,10 @@
 
   h1, h2, h3, .font-editorial {
     font-family: var(--font-serif);
+  }
+
+  .font-jakarta {
+    font-family: var(--font-jakarta);
   }
 
   .font-rubik {
