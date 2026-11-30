@@ -34,7 +34,7 @@ export const DEFAULT_SETTINGS: CafeSettings = {
   mapTitle: 'Our Sanctuary Location',
   mapSubtitle:
     'Lion Rock Sanctuary Road, Kimbissa, Sigiriya, Central Province, Sri Lanka · 1.5 km west of Sigiriya Lion Rock Fortress',
-  menuCurrencyDisplay: 'both',
+  menuCurrencyDisplay: 'lkr',
   adminEmails: [
     'merlinfiverr0@gmail.com',
     'onelovecafesigiriya@gmail.com',

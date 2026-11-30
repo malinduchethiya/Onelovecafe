@@ -13,18 +13,16 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useCafe } from '../context/CafeContext';
-import { CafeTable, ReservationRecord } from '../types/cafe';
-import { InteractiveFloorPlan } from './InteractiveFloorPlan';
+import { ReservationRecord } from '../types/cafe';
 import { QrCodeSvg } from './EditorialVisual';
 
 const STEPS = [
   { num: '01', label: 'Date' },
   { num: '02', label: 'Time' },
   { num: '03', label: 'Guests' },
-  { num: '04', label: 'Table' },
-  { num: '05', label: 'Details' },
-  { num: '06', label: 'Requests' },
-  { num: '07', label: 'Confirm' },
+  { num: '04', label: 'Details' },
+  { num: '05', label: 'Requests' },
+  { num: '06', label: 'Confirm' },
 ];
 
 const SERVICE_PERIODS = [
@@ -112,13 +110,7 @@ export const ReservationEngine: React.FC<{
 }> = ({ initialVoucherCode, initialTime, initialPartySize }) => {
   const {
     settings,
-    zones,
-    tables,
     blockedDates,
-    availability,
-    reservations,
-    sessionId,
-    holdTableSlot,
     confirmReservation,
   } = useCafe();
 
@@ -128,12 +120,6 @@ export const ReservationEngine: React.FC<{
   const [selectedTime, setSelectedTime] = useState<string>(initialTime || '18:30');
   const [selectedPeriodTitle, setSelectedPeriodTitle] = useState<string>('Golden Hour & Live Hearth');
   const [partySize, setPartySize] = useState<number>(initialPartySize || 2);
-  const [selectedTable, setSelectedTable] = useState<CafeTable | null>(null);
-
-  // Hold state
-  const [holdExpiresAtMs, setHoldExpiresAtMs] = useState<number | null>(null);
-  const [holdRemainingSec, setHoldRemainingSec] = useState<number>(0);
-  const [isHolding, setIsHolding] = useState<boolean>(false);
 
   // Guest Dossier state
   const [guestName, setGuestName] = useState<string>('');
@@ -160,7 +146,7 @@ export const ReservationEngine: React.FC<{
       if (saved) {
         try {
           setConfirmedReservation(JSON.parse(saved));
-          setStep(7);
+          setStep(6);
         } catch {
           // ignore
         }
@@ -168,43 +154,10 @@ export const ReservationEngine: React.FC<{
     }
   }, [initialVoucherCode]);
 
-  // Live countdown timer for active table hold
-  useEffect(() => {
-    if (!holdExpiresAtMs) {
-      setHoldRemainingSec(0);
-      return;
-    }
-    const updateTimer = () => {
-      const diff = Math.max(0, Math.floor((holdExpiresAtMs - Date.now()) / 1000));
-      setHoldRemainingSec(diff);
-    };
-    updateTimer();
-    const interval = window.setInterval(updateTimer, 1000);
-    return () => window.clearInterval(interval);
-  }, [holdExpiresAtMs]);
-
   const blockedRecordForDate = useMemo(
     () => blockedDates.find((b) => b.date === selectedDate),
     [blockedDates, selectedDate]
   );
-
-  const handleLockTableAndContinue = async () => {
-    if (!selectedTable) {
-      setErrorMsg('Please select an available table on the floor plan.');
-      return;
-    }
-    setErrorMsg(null);
-    setIsHolding(true);
-    try {
-      const hold = await holdTableSlot(selectedDate, selectedTime, selectedTable.id);
-      setHoldExpiresAtMs(hold.expiresAtMs);
-      setStep(5);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to hold table. Please try another table.');
-    } finally {
-      setIsHolding(false);
-    }
-  };
 
   const handleProceedFromDetails = (e: React.FormEvent) => {
     e.preventDefault();
@@ -221,11 +174,10 @@ export const ReservationEngine: React.FC<{
       return;
     }
     setErrorMsg(null);
-    setStep(6);
+    setStep(5);
   };
 
   const handleFinalConfirm = async () => {
-    if (!selectedTable) return;
     if (!agreedPolicy) {
       setErrorMsg('Please confirm that you agree to the 15-minute arrival grace period policy.');
       return;
@@ -240,15 +192,16 @@ export const ReservationEngine: React.FC<{
         .filter(Boolean)
         .join(' · ');
 
+      const autoTableId = `T_AUTO_${Date.now().toString(36)}`;
       const record = await confirmReservation({
         date: selectedDate,
         time: selectedTime,
         servicePeriod: selectedPeriodTitle,
         partySize,
-        tableId: selectedTable.id,
-        tableLabel: selectedTable.label,
-        zoneId: selectedTable.zoneId,
-        zoneName: selectedTable.zoneName,
+        tableId: autoTableId,
+        tableLabel: 'Host Assigned',
+        zoneId: 'sanctuary',
+        zoneName: 'Sanctuary Dining',
         guestName: guestName.trim(),
         guestEmail: guestEmail.trim(),
         whatsapp: `${dialCode} ${whatsappNumber.trim()}`,
@@ -259,7 +212,6 @@ export const ReservationEngine: React.FC<{
       });
 
       setConfirmedReservation(record);
-      setHoldExpiresAtMs(null);
       if (typeof window !== 'undefined') {
         window.history.replaceState({}, '', `/reserve/voucher/${record.referenceCode}`);
       }
@@ -286,8 +238,8 @@ export const ReservationEngine: React.FC<{
       `DTSTAMP:${fmt(new Date())}`,
       `DTSTART:${fmt(startDt)}`,
       `DTEND:${fmt(endDt)}`,
-      `SUMMARY:OneLove Café Sigiriya — ${res.tableLabel} (${res.partySize} Guests)`,
-      `DESCRIPTION:Reservation Reference: #${res.referenceCode}\\nZone: ${res.zoneName}\\nGuest: ${res.guestName}\\nGrace Period: ${settings.gracePeriodMinutes} Minutes`,
+      `SUMMARY:OneLove Café Sigiriya (${res.partySize} Guests)`,
+      `DESCRIPTION:Reservation Reference: #${res.referenceCode}\\nGuest: ${res.guestName}\\nGrace Period: ${settings.gracePeriodMinutes} Minutes`,
       `LOCATION:${settings.address}`,
       'END:VEVENT',
       'END:VCALENDAR',
@@ -326,7 +278,7 @@ export const ReservationEngine: React.FC<{
             </h3>
             <p className="text-xs sm:text-sm text-[#171513]/75 max-w-md mx-auto break-words">
               Thank you, <span className="font-semibold text-[#171513]">{confirmedReservation.guestName}</span>. Your
-              sanctuary table has been allocated in Firestore for{' '}
+              sanctuary reservation has been confirmed for{' '}
               <span className="font-semibold text-[#171513] break-all">{confirmedReservation.guestEmail}</span>.
             </p>
           </div>
@@ -365,14 +317,6 @@ export const ReservationEngine: React.FC<{
                 </div>
               </div>
               <div>
-                <div className="text-[10px] sm:text-[11px] uppercase tracking-wider text-[#171513]/60 font-medium">Allocated Table</div>
-                <div className="font-semibold text-[#C65B2B] mt-0.5">{confirmedReservation.tableLabel}</div>
-              </div>
-              <div>
-                <div className="text-[10px] sm:text-[11px] uppercase tracking-wider text-[#171513]/60 font-medium">Seating Zone</div>
-                <div className="font-semibold text-[#171513] mt-0.5">{confirmedReservation.zoneName}</div>
-              </div>
-              <div>
                 <div className="text-[10px] sm:text-[11px] uppercase tracking-wider text-[#171513]/60 font-medium">Grace Period</div>
                 <div className="font-mono-tabular font-semibold text-[#171513] mt-0.5">
                   {settings.gracePeriodMinutes} Minutes
@@ -382,7 +326,7 @@ export const ReservationEngine: React.FC<{
                 <div className="text-[10px] sm:text-[11px] uppercase tracking-wider text-[#171513]/60 font-medium">Guest Country</div>
                 <div className="font-semibold text-[#171513] mt-0.5">{confirmedReservation.country}</div>
               </div>
-              <div className="col-span-2 sm:col-span-2">
+              <div>
                 <div className="text-[10px] sm:text-[11px] uppercase tracking-wider text-[#171513]/60 font-medium">WhatsApp</div>
                 <div className="font-mono-tabular font-semibold text-[#171513] mt-0.5 break-words">{confirmedReservation.whatsapp}</div>
               </div>
@@ -392,7 +336,7 @@ export const ReservationEngine: React.FC<{
           {/* QR Code & Arrival Instructions */}
           <div className="flex flex-col items-center text-center space-y-3 py-2">
             <QrCodeSvg
-              value={`ONELOVE:${confirmedReservation.referenceCode}:${confirmedReservation.date}:${confirmedReservation.time}:${confirmedReservation.tableId}`}
+              value={`ONELOVE:${confirmedReservation.referenceCode}:${confirmedReservation.date}:${confirmedReservation.time}`}
               size={156}
             />
             <div className="text-[11px] uppercase tracking-widest text-[#171513]/60 font-mono-tabular">
@@ -425,17 +369,16 @@ export const ReservationEngine: React.FC<{
               className="w-full sm:w-auto justify-center min-h-[44px] px-6 py-2.5 rounded-full bg-[#58644E] text-white text-xs font-semibold tracking-wider uppercase inline-flex items-center gap-2 hover:bg-[#495440] transition-colors whitespace-nowrap shrink-0 shadow-sm cursor-pointer"
             >
               <MessageCircle className="w-3.5 h-3.5" /> WhatsApp Host Desk
-            </a>
+            </a >
             <button
               type="button"
               onClick={() => {
                 setConfirmedReservation(null);
-                setSelectedTable(null);
                 setStep(1);
               }}
               className="w-full sm:w-auto text-center min-h-[40px] px-4 py-2.5 text-xs font-medium text-[#171513]/60 hover:text-[#171513] transition-colors whitespace-nowrap shrink-0"
             >
-              Book Another Table
+              Make Another Reservation
             </button>
           </div>
         </div>
@@ -443,17 +386,11 @@ export const ReservationEngine: React.FC<{
     );
   }
 
-  const formatCountdown = (sec: number) => {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${m}:${s < 10 ? '0' : ''}${s}`;
-  };
-
   return (
     <div className="max-w-4xl mx-auto space-y-5 sm:space-y-6 text-[#171513]">
-      {/* 7-Step Horizontal Stepper */}
+      {/* 6-Step Horizontal Stepper (No Table Selection) */}
       <div className="bg-white border border-[#E7DED3] px-3 py-4 sm:px-8 sm:py-5 text-[#171513]">
-        <div className="grid grid-cols-7 gap-1 sm:gap-2 items-center">
+        <div className="grid grid-cols-6 gap-1 sm:gap-2 items-center">
           {STEPS.map((s, idx) => {
             const stepNum = idx + 1;
             const isCompleted = step > stepNum;
@@ -489,15 +426,6 @@ export const ReservationEngine: React.FC<{
           })}
         </div>
       </div>
-
-      {/* Active Hold Banner */}
-      {holdRemainingSec > 0 && selectedTable && step >= 5 && (
-        <div className="flex items-center justify-center">
-          <div className="px-4 py-1.5 bg-[#F8F4EE] border border-[#C65B2B]/40 text-xs font-mono-tabular text-[#C65B2B]">
-            Table {selectedTable.number} Held Exclusively · {formatCountdown(holdRemainingSec)}
-          </div>
-        </div>
-      )}
 
       {/* Error Alert */}
       {errorMsg && (
@@ -600,7 +528,7 @@ export const ReservationEngine: React.FC<{
               <div className="font-semibold uppercase tracking-wider text-[#171513]">
                 House Policy &amp; Sanctuary Rhythms
               </div>
-              <p>· Reserved tables are held with a {settings.gracePeriodMinutes}-minute arrival grace period.</p>
+              <p>· Reservations are held with a {settings.gracePeriodMinutes}-minute arrival grace period.</p>
               <p>· Morning pour-over service begins at 7:30 AM; live cinnamon-wood hearth cooking starts at 5:00 PM.</p>
               <p>· Walk-in travelers are always welcome at our Roastery Bar counter.</p>
             </div>
@@ -706,7 +634,7 @@ export const ReservationEngine: React.FC<{
                   Party Size
                 </h3>
                 <p className="text-xs sm:text-sm text-[#171513]/65 mt-1">
-                  We will highlight floor plan tables configured for your party
+                  Select the number of guests joining your dining reservation
                 </p>
               </div>
               <Users className="w-6 h-6 text-[#C65B2B] shrink-0" />
@@ -717,10 +645,7 @@ export const ReservationEngine: React.FC<{
               <button
                 type="button"
                 aria-label="Decrease guests"
-                onClick={() => {
-                  setPartySize((p) => Math.max(1, p - 1));
-                  setSelectedTable(null);
-                }}
+                onClick={() => setPartySize((p) => Math.max(1, p - 1))}
                 className="w-12 h-12 border border-[#E7DED3] bg-[#F8F4EE] text-[#171513] text-2xl font-bold flex items-center justify-center hover:bg-[#171513] hover:text-[#F8F4EE] hover:border-[#171513] transition-colors cursor-pointer shadow-xs"
               >
                 −
@@ -736,10 +661,7 @@ export const ReservationEngine: React.FC<{
               <button
                 type="button"
                 aria-label="Increase guests"
-                onClick={() => {
-                  setPartySize((p) => Math.min(8, p + 1));
-                  setSelectedTable(null);
-                }}
+                onClick={() => setPartySize((p) => Math.min(8, p + 1))}
                 className="w-12 h-12 border border-[#E7DED3] bg-[#F8F4EE] text-[#171513] text-2xl font-bold flex items-center justify-center hover:bg-[#171513] hover:text-[#F8F4EE] hover:border-[#171513] transition-colors cursor-pointer shadow-xs"
               >
                 +
@@ -757,10 +679,7 @@ export const ReservationEngine: React.FC<{
                 <button
                   key={preset.count}
                   type="button"
-                  onClick={() => {
-                    setPartySize(preset.count);
-                    setSelectedTable(null);
-                  }}
+                  onClick={() => setPartySize(preset.count)}
                   className={`p-3.5 sm:p-4 border text-center transition-colors ${
                     partySize === preset.count
                       ? 'bg-[#FDF3EF] border-[#C65B2B] text-[#C65B2B]'
@@ -788,80 +707,21 @@ export const ReservationEngine: React.FC<{
                 onClick={() => setStep(4)}
                 className="w-full sm:w-auto justify-center min-h-[44px] px-6 py-2.5 rounded-full bg-[#C65B2B] text-white text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 hover:bg-[#B04E22] transition-colors whitespace-nowrap shrink-0 shadow-sm cursor-pointer"
               >
-                Select Table on Floor Plan <ArrowRight className="w-4 h-4" />
+                Continue to Guest Details <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>
         )}
 
-        {/* STEP 4: INTERACTIVE FLOOR PLAN */}
+        {/* STEP 4: GUEST DOSSIER DETAILS */}
         {step === 4 && (
-          <div className="space-y-5 sm:space-y-6">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E7DED3] pb-4">
-              <div>
-                <div className="text-[11px] uppercase tracking-widest text-[#C65B2B] font-medium">
-                  Interactive Architectural Floor Plan
-                </div>
-                <h3 className="text-2xl sm:text-3xl font-editorial font-semibold text-[#171513]">
-                  Select Your Sanctuary Table
-                </h3>
-                <p className="text-xs text-[#171513]/65 font-mono-tabular mt-0.5">
-                  {partySize} Guests · {format12Hour(selectedTime)} · {selectedDate}
-                </p>
-              </div>
-              {selectedTable && (
-                <div className="w-full sm:w-auto px-3.5 py-2 bg-[#F8F4EE] border border-[#C65B2B] text-xs">
-                  <div className="font-semibold text-[#171513]">
-                    Selected: {selectedTable.label} ({selectedTable.zoneName})
-                  </div>
-                  <div className="text-[#171513]/65">{selectedTable.notes}</div>
-                </div>
-              )}
-            </div>
-
-            <InteractiveFloorPlan
-              tables={tables}
-              zones={zones}
-              availability={availability}
-              reservations={reservations}
-              selectedDate={selectedDate}
-              selectedTime={selectedTime}
-              partySize={partySize}
-              selectedTableId={selectedTable?.id || null}
-              sessionId={sessionId}
-              onSelectTable={(t) => setSelectedTable(t)}
-              floorPlanImageUrl={settings.floorPlanImageUrl}
-            />
-
-            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-[#E7DED3]">
-              <button
-                type="button"
-                onClick={() => setStep(3)}
-                className="min-h-[40px] text-xs uppercase tracking-wider font-medium text-[#171513]/70 hover:text-[#171513] inline-flex items-center justify-center sm:justify-start gap-1.5"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back
-              </button>
-              <button
-                type="button"
-                disabled={!selectedTable || isHolding}
-                onClick={handleLockTableAndContinue}
-                className="w-full sm:w-auto justify-center min-h-[44px] px-6 py-2.5 rounded-full bg-[#C65B2B] text-white text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 hover:bg-[#B04E22] transition-colors disabled:opacity-40 whitespace-nowrap shrink-0 shadow-sm cursor-pointer"
-              >
-                {isHolding ? 'Locking Table Hold...' : 'Proceed with Table'} <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 5: GUEST DOSSIER DETAILS */}
-        {step === 5 && (
           <form onSubmit={handleProceedFromDetails} className="space-y-6">
             <div className="border-b border-[#E7DED3] pb-4">
               <h3 className="text-2xl sm:text-3xl font-editorial font-semibold text-[#171513]">
                 Guest Dossier
               </h3>
               <p className="text-xs text-[#171513]/65 font-mono-tabular mt-1">
-                {selectedTable?.label} ({selectedTable?.zoneName}) · {partySize} Guests · {format12Hour(selectedTime)}
+                {partySize} Guests · {format12Hour(selectedTime)} · {selectedDate}
               </p>
             </div>
 
@@ -942,10 +802,10 @@ export const ReservationEngine: React.FC<{
             <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-[#E7DED3]">
               <button
                 type="button"
-                onClick={() => setStep(4)}
+                onClick={() => setStep(3)}
                 className="min-h-[40px] text-xs uppercase tracking-wider font-medium text-[#171513]/70 hover:text-[#171513] inline-flex items-center justify-center sm:justify-start gap-1.5"
               >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back to Floor Plan
+                <ArrowLeft className="w-3.5 h-3.5" /> Back to Party Size
               </button>
               <button
                 type="submit"
@@ -957,8 +817,8 @@ export const ReservationEngine: React.FC<{
           </form>
         )}
 
-        {/* STEP 6 & 7: REQUESTS & FINAL CONFIRMATION */}
-        {(step === 6 || step === 7) && (
+        {/* STEP 5 & 6: REQUESTS & FINAL CONFIRMATION */}
+        {(step === 5 || step === 6) && (
           <div className="space-y-6 sm:space-y-7">
             <div className="flex items-start justify-between gap-4 border-b border-[#E7DED3] pb-4">
               <div>
@@ -1047,16 +907,12 @@ export const ReservationEngine: React.FC<{
                   <div className="font-mono-tabular font-medium mt-0.5">{partySize} Guests</div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider text-[#F8F4EE]/50">Allocated Table</div>
-                  <div className="font-medium text-[#C65B2B] mt-0.5">{selectedTable?.label}</div>
-                </div>
-                <div>
-                  <div className="text-[10px] uppercase tracking-wider text-[#F8F4EE]/50">Seating Zone</div>
-                  <div className="font-medium mt-0.5">{selectedTable?.zoneName}</div>
-                </div>
-                <div>
                   <div className="text-[10px] uppercase tracking-wider text-[#F8F4EE]/50">Principal Guest</div>
                   <div className="font-medium mt-0.5 break-words">{guestName}</div>
+                </div>
+                <div className="col-span-2 sm:col-span-2">
+                  <div className="text-[10px] uppercase tracking-wider text-[#F8F4EE]/50">WhatsApp Contact</div>
+                  <div className="font-mono-tabular font-medium mt-0.5 break-words">{dialCode} {whatsappNumber}</div>
                 </div>
               </div>
             </div>
@@ -1070,7 +926,7 @@ export const ReservationEngine: React.FC<{
                 className="mt-0.5 w-4 h-4 shrink-0 accent-[#C65B2B]"
               />
               <span>
-                I understand and agree to the {settings.gracePeriodMinutes}-minute table preservation grace period,
+                I understand and agree to the {settings.gracePeriodMinutes}-minute preservation grace period,
                 cancellation courtesies, and tranquil garden dining etiquette of OneLove Café Sigiriya.
               </span>
             </label>
@@ -1078,7 +934,7 @@ export const ReservationEngine: React.FC<{
             <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
               <button
                 type="button"
-                onClick={() => setStep(5)}
+                onClick={() => setStep(4)}
                 className="min-h-[40px] text-xs uppercase tracking-wider font-medium text-[#171513]/70 hover:text-[#171513] inline-flex items-center justify-center sm:justify-start gap-1.5"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Back to Guest Details

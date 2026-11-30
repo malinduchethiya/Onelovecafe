@@ -1376,12 +1376,10 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     async (input: ConfirmReservationInput): Promise<ReservationRecord> => {
       const cleanDate = input.date.trim().slice(0, 10);
       const cleanTime = input.time.trim().slice(0, 12);
-      const cleanTableId = sanitizeDocId(input.tableId, 'T1').slice(0, 80);
-      const slotId = `${cleanDate}_${cleanTime.replace(':', '')}_${cleanTableId}`;
+      const cleanTableId = sanitizeDocId(input.tableId, 'HOST_ASSIGNED').slice(0, 80);
       const resId = `res_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const referenceCode = generateReferenceCode();
 
-      const slotRef = doc(db, 'availability', slotId);
       const resRef = doc(db, 'reservations', resId);
 
       const reservationData: ReservationRecord = {
@@ -1392,9 +1390,9 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         servicePeriod: (input.servicePeriod || 'All-Day Sanctuary').trim().slice(0, 60),
         partySize: Math.min(30, Math.max(1, Math.round(Number(input.partySize) || 2))),
         tableId: cleanTableId,
-        tableLabel: (input.tableLabel || cleanTableId).trim().slice(0, 80),
-        zoneId: (input.zoneId || 'zone_verandah').trim().slice(0, 80),
-        zoneName: (input.zoneName || 'Sanctuary').trim().slice(0, 120),
+        tableLabel: (input.tableLabel || 'Host Assigned').trim().slice(0, 80),
+        zoneId: (input.zoneId || 'sanctuary').trim().slice(0, 80),
+        zoneName: (input.zoneName || 'Sanctuary Dining').trim().slice(0, 120),
         guestName: (input.guestName || 'Guest').trim().slice(0, 120),
         guestEmail: (input.guestEmail || 'guest@example.com').trim().slice(0, 140),
         whatsapp: (input.whatsapp || '+940000000').trim().slice(0, 60),
@@ -1406,22 +1404,6 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
 
       await commitFirestoreWrite(
-        setDoc(slotRef, {
-          id: slotId,
-          date: cleanDate,
-          time: cleanTime,
-          tableId: cleanTableId,
-          status: 'reserved',
-          holdExpiresAtMs: 0,
-          sessionId: sessionId.slice(0, 100),
-          referenceCode,
-          updatedAt: serverTimestamp(),
-        }),
-        OperationType.WRITE,
-        `availability/${slotId}`
-      );
-
-      await commitFirestoreWrite(
         setDoc(resRef, {
           ...reservationData,
           createdAt: serverTimestamp(),
@@ -1431,9 +1413,20 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         `reservations/${resId}`
       );
 
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(
+            `onelove_voucher_${referenceCode}`,
+            JSON.stringify(reservationData)
+          );
+        } catch {
+          // ignore storage quota errors
+        }
+      }
+
       return reservationData;
     },
-    [sessionId]
+    []
   );
 
   // Direct Firestore Concierge Inquiry Submission
@@ -1469,9 +1462,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Admin Operations (Optimistic UI + Direct Firestore & R2 Sync)
   const updateReservationStatus = useCallback(
     async (reservation: ReservationRecord, newStatus: ReservationRecord['status']) => {
-      const slotId = `${reservation.date}_${reservation.time.replace(':', '')}_${reservation.tableId}`;
       const resRef = doc(db, 'reservations', reservation.id);
-      const slotRef = doc(db, 'availability', slotId);
 
       setReservations((prev) =>
         prev.map((r) => (r.id === reservation.id ? { ...r, status: newStatus } : r))
@@ -1504,29 +1495,6 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setDoc(resRef, payload),
         OperationType.UPDATE,
         `reservations/${reservation.id}`
-      );
-
-      let nextSlotStatus: AvailabilitySlotRecord['status'] = 'reserved';
-      if (newStatus === 'cancelled' || newStatus === 'rejected' || newStatus === 'completed') {
-        nextSlotStatus = 'available';
-      } else if (newStatus === 'seated') {
-        nextSlotStatus = 'occupied';
-      }
-
-      await commitFirestoreWrite(
-        setDoc(slotRef, {
-          id: slotId,
-          date: reservation.date,
-          time: reservation.time,
-          tableId: reservation.tableId,
-          status: nextSlotStatus,
-          holdExpiresAtMs: 0,
-          sessionId: 'admin',
-          referenceCode: nextSlotStatus === 'available' ? '' : reservation.referenceCode,
-          updatedAt: serverTimestamp(),
-        }),
-        OperationType.UPDATE,
-        `availability/${slotId}`
       );
 
       await logAdminAction(

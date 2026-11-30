@@ -16,18 +16,14 @@ import { getStorage } from 'firebase/storage';
 import rawFirebaseConfig from '../../firebase-applet-config.json';
 
 export const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || rawFirebaseConfig.apiKey,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || rawFirebaseConfig.authDomain,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || rawFirebaseConfig.projectId,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || rawFirebaseConfig.storageBucket,
-  messagingSenderId:
-    import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || rawFirebaseConfig.messagingSenderId,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || rawFirebaseConfig.appId,
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || rawFirebaseConfig.measurementId,
-  firestoreDatabaseId:
-    import.meta.env.VITE_FIREBASE_DATABASE_ID ||
-    rawFirebaseConfig.firestoreDatabaseId ||
-    '(default)',
+  apiKey: rawFirebaseConfig.apiKey,
+  authDomain: rawFirebaseConfig.authDomain,
+  projectId: rawFirebaseConfig.projectId,
+  storageBucket: rawFirebaseConfig.storageBucket,
+  messagingSenderId: rawFirebaseConfig.messagingSenderId,
+  appId: rawFirebaseConfig.appId,
+  measurementId: rawFirebaseConfig.measurementId,
+  firestoreDatabaseId: rawFirebaseConfig.firestoreDatabaseId || '(default)',
 };
 
 export const app = initializeApp(firebaseConfig);

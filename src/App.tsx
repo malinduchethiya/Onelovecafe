@@ -177,13 +177,6 @@ const OneLoveRouter: React.FC = () => {
     return '';
   };
 
-  const resolveMenuPriceCurrency = (item: MenuItem): 'both' | 'lkr' | 'usd' => {
-    if (item.priceCurrency && item.priceCurrency !== 'default') {
-      return item.priceCurrency;
-    }
-    return settings.menuCurrencyDisplay || 'both';
-  };
-
   // Gallery page filter & lightbox states
   const [selectedGalleryCat, setSelectedGalleryCat] = useState<string>('All');
   const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
@@ -1155,11 +1148,7 @@ const OneLoveRouter: React.FC = () => {
                           flags.isGlutenFree ? '[GF]' : null,
                           flags.isSeafood ? '[SF]' : null,
                         ].filter(Boolean);
-                        const currencyMode = resolveMenuPriceCurrency(dish);
-                        const priceText =
-                          currencyMode === 'usd'
-                            ? `$${dish.priceUsd.toFixed(2)}`
-                            : `LKR ${dish.priceLkr.toLocaleString()}`;
+                        const priceText = `LKR ${Math.round(dish.priceLkr).toLocaleString()}`;
 
                         const hasPhoto =
                           typeof dish.imageUrl === 'string' &&
@@ -1245,11 +1234,7 @@ const OneLoveRouter: React.FC = () => {
                           flags.isVegan ? '[VG]' : null,
                           flags.isGlutenFree ? '[GF]' : null,
                         ].filter(Boolean);
-                        const currencyMode = resolveMenuPriceCurrency(drink);
-                        const priceText =
-                          currencyMode === 'usd'
-                            ? `$${drink.priceUsd.toFixed(2)}`
-                            : `LKR ${drink.priceLkr.toLocaleString()}`;
+                        const priceText = `LKR ${Math.round(drink.priceLkr).toLocaleString()}`;
 
                         const hasPhoto =
                           typeof drink.imageUrl === 'string' &&
@@ -1347,13 +1332,8 @@ const OneLoveRouter: React.FC = () => {
                       </h3>
                       <div className="flex items-baseline gap-3 pt-1 font-mono-tabular">
                         <span className="text-lg font-semibold text-[#120E0B]">
-                          LKR {homeMenuDetailItem.priceLkr.toLocaleString()}
+                          LKR {Math.round(homeMenuDetailItem.priceLkr).toLocaleString()}
                         </span>
-                        {homeMenuDetailItem.priceUsd > 0 && (
-                          <span className="text-xs text-[#120E0B]/55">
-                            (USD ${homeMenuDetailItem.priceUsd.toFixed(2)})
-                          </span>
-                        )}
                       </div>
                     </div>
 
@@ -1598,7 +1578,7 @@ const OneLoveRouter: React.FC = () => {
                       }}
                       className="inline-flex items-center justify-center gap-2 min-h-[46px] px-7 py-3 rounded-full bg-[#C65B2B] hover:bg-[#B04E22] text-white text-[11px] font-mono-tabular font-semibold uppercase tracking-[0.16em] transition-colors cursor-pointer"
                     >
-                      <span>{homeReserveContent?.ctaLabel || 'Select Table on Floor Plan'}</span>
+                      <span>Reserve Your Table</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </a>
                     <a
@@ -1720,7 +1700,7 @@ const OneLoveRouter: React.FC = () => {
                       </span>
                     </div>
 
-                    {/* Choose Table on Floor Plan CTA */}
+                    {/* Continue to Reservation CTA */}
                     <a
                       href="/reserve"
                       onClick={(e) => {
@@ -1729,7 +1709,7 @@ const OneLoveRouter: React.FC = () => {
                       }}
                       className="w-full min-h-[48px] py-3.5 px-5 rounded-xl bg-[#C65B2B] hover:bg-[#B04E22] text-white text-[11px] font-mono-tabular font-semibold uppercase tracking-[0.18em] transition-colors flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      <span>Choose Table on Floor Plan</span>
+                      <span>Continue to Reservation</span>
                       <span aria-hidden="true">↗</span>
                     </a>
 
@@ -2367,7 +2347,7 @@ const OneLoveRouter: React.FC = () => {
                 Reserve Your Sanctuary Table
               </h1>
               <p className="text-xs sm:text-sm text-[#171513]/70">
-                Select your date, sitting time, and exact table on our live interactive floor plan.
+                Select your date, sitting time, and party size to reserve your dining experience.
               </p>
               <div className="text-[11px] sm:text-xs font-mono-tabular text-[#171513]/55">
                 {settings.coordinates} · Open Daily 7:30 AM – 10:30 PM · {settings.gracePeriodMinutes}-Min Arrival Grace

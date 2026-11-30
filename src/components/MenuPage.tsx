@@ -29,7 +29,6 @@ interface MenuPageProps {
   onNavigate: (path: string) => void;
 }
 
-type CurrencyCode = 'LKR' | 'USD' | 'EUR' | 'GBP';
 
 type FoodFilter =
   | 'all'
@@ -89,22 +88,11 @@ export const MenuPage: React.FC<MenuPageProps> = ({
   const [foodFilter, setFoodFilter] = useState<FoodFilter>('all');
   const [drinksFilter, setDrinksFilter] = useState<DrinksFilter>('all');
   const [filterOpen, setFilterOpen] = useState(false);
-  const [currency, setCurrency] = useState<CurrencyCode>(() =>
-    settings.menuCurrencyDisplay === 'usd' ? 'USD' : 'LKR'
-  );
   const [activeCategoryId, setActiveCategoryId] = useState<string>('');
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
 
   const filterRef = useRef<HTMLDivElement | null>(null);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
-
-  useEffect(() => {
-    if (settings.menuCurrencyDisplay === 'usd') {
-      setCurrency('USD');
-    } else if (settings.menuCurrencyDisplay === 'lkr') {
-      setCurrency('LKR');
-    }
-  }, [settings.menuCurrencyDisplay]);
 
   // Close dietary filter dropdown on outside click
   useEffect(() => {
@@ -134,21 +122,9 @@ export const MenuPage: React.FC<MenuPageProps> = ({
     return `Open Daily ${formatTime12h(firstOpen.openTime)} – ${formatTime12h(firstOpen.closeTime)}`;
   }, [openingHours]);
 
-  // Format item price according to selected currency selector
+  // Format item price in Sri Lankan Rupees (LKR)
   const formatPrice = (item: MenuItem): string => {
-    if (currency === 'LKR') {
-      return `LKR ${Math.round(item.priceLkr).toLocaleString()}`;
-    }
-    if (currency === 'USD') {
-      const usdVal = item.priceUsd > 0 ? item.priceUsd : item.priceLkr * 0.0033;
-      return `$${usdVal.toFixed(2)}`;
-    }
-    if (currency === 'EUR') {
-      const eurVal = item.priceUsd > 0 ? item.priceUsd * 0.92 : item.priceLkr * 0.003;
-      return `€${eurVal.toFixed(2)}`;
-    }
-    const gbpVal = item.priceUsd > 0 ? item.priceUsd * 0.79 : item.priceLkr * 0.0026;
-    return `£${gbpVal.toFixed(2)}`;
+    return `LKR ${Math.round(item.priceLkr).toLocaleString()}`;
   };
 
   // Partition active categories into Food and Drinks
@@ -453,20 +429,6 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                 )}
               </div>
 
-              {/* Currency Selector */}
-              <div className="flex items-center bg-white border border-[#120E0B]/15 rounded-full px-2.5 py-1 text-xs">
-                <select
-                  aria-label="Menu currency"
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                  className="bg-transparent font-outfit font-semibold text-xs text-[#120E0B] focus:outline-none cursor-pointer pr-1"
-                >
-                  <option value="LKR">LKR</option>
-                  <option value="USD">USD ($)</option>
-                  <option value="EUR">EUR (€)</option>
-                  <option value="GBP">GBP (£)</option>
-                </select>
-              </div>
             </div>
           </div>
 
@@ -680,8 +642,8 @@ export const MenuPage: React.FC<MenuPageProps> = ({
             {/* Footer Note */}
             <div className="text-center pt-6 border-t border-[#120E0B]/8">
               <p className="text-xs text-[#120E0B]/50 font-light">
-                Prices are listed in Sri Lankan Rupees (LKR) with approximate international currency
-                equivalents. Please inform our team of any dietary requirements or allergies.
+                All prices are listed in Sri Lankan Rupees (LKR). Please inform our team of any
+                dietary requirements or allergies.
               </p>
             </div>
           </>
@@ -722,16 +684,6 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                 <span className="font-outfit text-xl sm:text-2xl font-medium text-[#120E0B] tabular-nums">
                   {formatPrice(selectedItem)}
                 </span>
-                {currency !== 'LKR' && (
-                  <span className="text-xs text-[#120E0B]/55 tabular-nums">
-                    (LKR {Math.round(selectedItem.priceLkr).toLocaleString()})
-                  </span>
-                )}
-                {currency === 'LKR' && selectedItem.priceUsd > 0 && (
-                  <span className="text-xs text-[#120E0B]/55 tabular-nums">
-                    (USD ${selectedItem.priceUsd.toFixed(2)})
-                  </span>
-                )}
               </div>
             </div>
 

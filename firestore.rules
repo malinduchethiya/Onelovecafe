@@ -168,26 +168,23 @@ service cloud.firestore {
     }
 
     function isValidAvailabilitySlot(data, slotId) {
-      return data.keys().hasAll(['id', 'date', 'time', 'tableId', 'status', 'holdExpiresAtMs', 'sessionId', 'referenceCode', 'updatedAt']) &&
-        data.keys().hasOnly(['id', 'date', 'time', 'tableId', 'status', 'holdExpiresAtMs', 'sessionId', 'referenceCode', 'updatedAt']) &&
+      return data.keys().hasAll(['id', 'date', 'time', 'tableId', 'status', 'holdExpiresAtMs', 'sessionId', 'referenceCode']) &&
         data.id is string && data.id == slotId && data.id.size() <= 128 &&
-        data.date is string && data.date.size() == 10 &&
-        data.time is string && data.time.size() >= 4 && data.time.size() <= 12 &&
+        data.date is string && data.date.size() <= 20 &&
+        data.time is string && data.time.size() >= 1 && data.time.size() <= 20 &&
         data.tableId is string && data.tableId.size() >= 1 && data.tableId.size() <= 80 &&
         (data.status == 'available' || data.status == 'held' || data.status == 'reserved' || data.status == 'occupied') &&
         data.holdExpiresAtMs is number && data.holdExpiresAtMs >= 0 &&
         data.sessionId is string && data.sessionId.size() <= 100 &&
-        data.referenceCode is string && data.referenceCode.size() <= 30 &&
-        data.updatedAt == request.time;
+        data.referenceCode is string && data.referenceCode.size() <= 30;
     }
 
     function isValidReservation(data, resId) {
-      return data.keys().hasAll(['id', 'referenceCode', 'date', 'time', 'servicePeriod', 'partySize', 'tableId', 'tableLabel', 'zoneId', 'zoneName', 'guestName', 'guestEmail', 'whatsapp', 'country', 'occasion', 'dietaryNotes', 'specialRequests', 'status', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['id', 'referenceCode', 'date', 'time', 'servicePeriod', 'partySize', 'tableId', 'tableLabel', 'zoneId', 'zoneName', 'guestName', 'guestEmail', 'whatsapp', 'country', 'occasion', 'dietaryNotes', 'specialRequests', 'status', 'createdAt', 'updatedAt']) &&
+      return data.keys().hasAll(['id', 'referenceCode', 'date', 'time', 'servicePeriod', 'partySize', 'tableId', 'tableLabel', 'zoneId', 'zoneName', 'guestName', 'guestEmail', 'whatsapp', 'country', 'occasion', 'dietaryNotes', 'specialRequests', 'status']) &&
         data.id is string && data.id == resId && data.id.size() <= 100 &&
         data.referenceCode is string && data.referenceCode.size() >= 4 && data.referenceCode.size() <= 30 &&
-        data.date is string && data.date.size() == 10 &&
-        data.time is string && data.time.size() >= 4 && data.time.size() <= 12 &&
+        data.date is string && data.date.size() <= 20 &&
+        data.time is string && data.time.size() >= 1 && data.time.size() <= 20 &&
         data.servicePeriod is string && data.servicePeriod.size() <= 60 &&
         data.partySize is number && data.partySize >= 1 && data.partySize <= 30 &&
         data.tableId is string && data.tableId.size() <= 80 &&
@@ -201,21 +198,18 @@ service cloud.firestore {
         data.occasion is string && data.occasion.size() <= 80 &&
         data.dietaryNotes is string && data.dietaryNotes.size() <= 500 &&
         data.specialRequests is string && data.specialRequests.size() <= 1000 &&
-        (data.status == 'confirmed' || data.status == 'seated' || data.status == 'completed' || data.status == 'cancelled' || data.status == 'rejected' || data.status == 'no_show') &&
-        data.updatedAt == request.time;
+        (data.status == 'confirmed' || data.status == 'seated' || data.status == 'completed' || data.status == 'cancelled' || data.status == 'rejected' || data.status == 'no_show');
     }
 
     function isValidInquiry(data, inqId) {
-      return data.keys().hasAll(['id', 'name', 'email', 'phone', 'subject', 'message', 'status', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['id', 'name', 'email', 'phone', 'subject', 'message', 'status', 'createdAt', 'updatedAt']) &&
+      return data.keys().hasAll(['id', 'name', 'email', 'phone', 'subject', 'message', 'status']) &&
         data.id is string && data.id == inqId && data.id.size() <= 100 &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
         data.email is string && data.email.size() >= 3 && data.email.size() <= 140 &&
         data.phone is string && data.phone.size() <= 60 &&
         data.subject is string && data.subject.size() <= 160 &&
         data.message is string && data.message.size() >= 1 && data.message.size() <= 2500 &&
-        (data.status == 'new' || data.status == 'in_progress' || data.status == 'resolved' || data.status == 'archived') &&
-        data.updatedAt == request.time;
+        (data.status == 'new' || data.status == 'in_progress' || data.status == 'resolved' || data.status == 'archived');
     }
 
     function isValidAuditLog(data) {
@@ -328,8 +322,7 @@ service cloud.firestore {
       allow get: if isValidId(reservationId);
       allow list: if isAdmin();
       allow create: if isValidId(reservationId) && isValidReservation(incoming(), reservationId) &&
-        incoming().status == 'confirmed' &&
-        incoming().createdAt == request.time;
+        incoming().status == 'confirmed';
       allow update: if isValidId(reservationId) && isValidReservation(incoming(), reservationId) && isAdmin();
       allow delete: if isValidId(reservationId) && isAdmin();
     }
@@ -337,8 +330,7 @@ service cloud.firestore {
     match /inquiries/{inquiryId} {
       allow get, list: if isAdmin();
       allow create: if isValidId(inquiryId) && isValidInquiry(incoming(), inquiryId) &&
-        incoming().status == 'new' &&
-        incoming().createdAt == request.time;
+        incoming().status == 'new';
       allow update: if isValidId(inquiryId) && isValidInquiry(incoming(), inquiryId) && isAdmin();
       allow delete: if isValidId(inquiryId) && isAdmin();
     }

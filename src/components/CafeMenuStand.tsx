@@ -5,11 +5,11 @@ interface CafeMenuStandProps {
 }
 
 const STAND_MENU_ITEMS = [
-  { name: 'ESPRESSO', price: '4.00' },
-  { name: 'AMERICANO', price: '4.50' },
-  { name: 'CAPPUCCINO', price: '5.50' },
-  { name: 'LATTE', price: '5.50' },
-  { name: 'COLD BREW', price: '5.00' },
+  { name: 'ESPRESSO', price: 'LKR 700' },
+  { name: 'AMERICANO', price: 'LKR 800' },
+  { name: 'CAPPUCCINO', price: 'LKR 900' },
+  { name: 'LATTE', price: 'LKR 900' },
+  { name: 'COLD BREW', price: 'LKR 1,200' },
 ];
 
 export const CafeMenuStand: React.FC<CafeMenuStandProps> = ({ onClickMenu }) => {
