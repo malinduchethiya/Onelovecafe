@@ -3161,11 +3161,10 @@ export const DEFAULT_SITE_CONTENT: SiteContentSection[] = [
   {
     id: 'story',
     sectionKey: 'story',
-    kicker: 'Monograph Chapter 01 · Architectural & Culinary Philosophy',
-    heading: 'Crafted from Laterite Earth, Teak & Monsoon Light.',
-    subheading:
-      'Designed in collaboration with local Dry Zone stonemasons, ceramicists, and highland coffee growers.',
-    body: 'OneLove Café began as a quiet refuge along the forested road between Kimbissa and the ancient fortress of Sigiriya in Central Province, Sri Lanka. We built around the existing Banyan, Frangipani, and Mara trees—using porous red laterite stone, reclaimed railway teak, and hand-troweled lime plaster so the pavilion breathes naturally with the rhythm of the jungle.',
+    kicker: 'Our Story',
+    heading: 'A Little Escape in the Heart of Sigiriya.',
+    subheading: '',
+    body: 'Surrounded by greenery and the relaxed atmosphere of Sigiriya, One Love Café is a place to enjoy good food, fresh breakfast, grilled favourites, Ceylon coffee, and handcrafted cocktails. Come to relax, enjoy nature, and make good memories with us.',
     ctaLabel: 'Explore Our Full Story',
     ctaLink: '/story',
     imageUrl: '',

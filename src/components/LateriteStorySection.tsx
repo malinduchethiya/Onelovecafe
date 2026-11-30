@@ -96,8 +96,7 @@ export const LateriteStorySection: React.FC<LateriteStorySectionProps> = ({
               style={{ textWrap: 'balance' }}
               className="font-outfit text-4xl sm:text-5xl lg:text-[52px] font-normal leading-[1.08] tracking-[-0.02em] text-[#14110E]"
             >
-              {storyContent?.heading ||
-                'Crafted from Laterite Earth, Teak & Monsoon Light.'}
+              A Little Escape in the Heart of Sigiriya.
             </h2>
 
             <div
@@ -105,12 +104,9 @@ export const LateriteStorySection: React.FC<LateriteStorySectionProps> = ({
               className="space-y-4 text-sm sm:text-[15px] text-[#14110E]/75 leading-[1.75] font-light max-w-xl"
             >
               <p>
-                {storyContent?.body ||
-                  'OneLove Café began with a simple dream along the forested road beneath Sigiriya Lion Rock—building an open-air refuge around existing Banyan and Frangipani trees using porous red laterite stone, reclaimed teak, and hand-troweled lime plaster.'}
-              </p>
-              <p>
-                {storyContent?.subheading ||
-                  'Whether you arrive straight after a sunrise climb for single-estate highland coffee or gather beneath candlelit palms for wood-fired coastal plates, every visit is made for unhurried moments.'}
+                Surrounded by greenery and the relaxed atmosphere of Sigiriya, One Love Café is a
+                place to enjoy good food, fresh breakfast, grilled favourites, Ceylon coffee, and
+                handcrafted cocktails. Come to relax, enjoy nature, and make good memories with us.
               </p>
             </div>
 
